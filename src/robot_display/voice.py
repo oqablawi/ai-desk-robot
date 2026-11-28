@@ -20,7 +20,7 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-from .diagnostics import log_voice_error
+from .diagnostics import log_voice_error, log_voice_event
 from .ai import (
     DEFAULT_BASE_URL,
     DEFAULT_MODEL,
@@ -209,15 +209,19 @@ class VoiceLoop:
     def _run_conversation(self, wav_path: Path | None) -> None:
         try:
             self.robot.set_mode("thinking")
+            log_voice_event("conversation started")
             user_text = self._hear(wav_path)
             if user_text is None:
+                log_voice_event("recording missing")
                 reply = GrokReply(
                     mode="error",
                     say="I could not find a microphone. On a laptop, press T to run the visual demo.",
                 )
             elif not user_text:
+                log_voice_event("transcription empty")
                 reply = GrokReply(mode="happy", say="I did not catch that. Please try again.")
             else:
+                log_voice_event("transcription complete", f"characters={len(user_text)}")
                 playback = self.playback_fn() if self.playback_fn else None
                 reply = ask_grok(
                     user_text,
@@ -226,6 +230,10 @@ class VoiceLoop:
                     base_url=self.base_url,
                     playback=playback,
                     history=self.history,
+                )
+                log_voice_event(
+                    "chat response",
+                    f"mode={reply.mode} speech_text_present={bool(reply.say)}",
                 )
                 self.history.append((user_text, reply.say))
                 self.history = self.history[-4:]
@@ -278,8 +286,11 @@ class VoiceLoop:
                     handle.write(audio)
                     path = Path(handle.name)
                 try:
+                    log_voice_event("text-to-speech audio received", f"bytes={len(audio)}")
                     if play_audio_file(path):
+                        log_voice_event("text-to-speech playback started")
                         return
+                    log_voice_event("text-to-speech playback unavailable")
                 finally:
                     path.unlink(missing_ok=True)
             except Exception as exc:
