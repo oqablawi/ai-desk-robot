@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from robot_display.ai import GrokReply
 from robot_display.robot import Robot
@@ -45,6 +46,20 @@ class MusicActionTests(unittest.TestCase):
 
 
 class VoiceDeliverTests(unittest.TestCase):
+    def test_press_starts_recording_and_keeps_wav_path(self):
+        loop = VoiceLoop(Robot())
+        with (
+            patch("robot_display.voice.shutil.which", return_value="/usr/bin/arecord"),
+            patch("robot_display.voice.subprocess.Popen") as popen,
+            patch("robot_display.voice.threading.Timer") as timer,
+        ):
+            loop.press()
+            self.assertIsNotNone(loop._wav_path)
+            self.assertIsNotNone(loop._recorder)
+            self.assertEqual(popen.call_args.args[0][0], "arecord")
+            timer.return_value.start.assert_called_once()
+        loop._wav_path.unlink(missing_ok=True)
+
     def test_show_music_sets_music_mode(self):
         robot = Robot()
         provider = FakeProvider(playing=False)

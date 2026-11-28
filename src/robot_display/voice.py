@@ -12,6 +12,7 @@ clear spoken error. espeak-ng is an offline backup for speech out.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import signal
 import subprocess
