@@ -146,6 +146,7 @@ class VoiceLoop:
             self.robot.cancel_demo()
             self.robot.set_mode("listening")
             if command is None:
+                log_voice_event("recorder unavailable", "arecord and ffmpeg not found")
                 self._wav_path = None
                 return
             handle, name = tempfile.mkstemp(prefix="desk-robot-", suffix=".wav")
@@ -153,7 +154,9 @@ class VoiceLoop:
             path = Path(name)
             try:
                 self._recorder = subprocess.Popen(command + [str(path)])
-            except OSError:
+                log_voice_event("recorder started", f"program={Path(command[0]).name}")
+            except OSError as exc:
+                log_voice_error("recorder start", exc)
                 path.unlink(missing_ok=True)
                 self._recorder = None
                 self._wav_path = None
@@ -179,6 +182,9 @@ class VoiceLoop:
                 return
             self.busy = True
         if recorder is not None:
+            return_code = recorder.poll()
+            if return_code is not None:
+                log_voice_event("recorder exited before release", f"return_code={return_code}")
             self._stop_recorder(recorder)
         thread = threading.Thread(
             target=self._run_conversation,
