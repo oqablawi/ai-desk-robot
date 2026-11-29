@@ -14,7 +14,7 @@ A dependency-free Python display simulator runs at 480 × 320. It includes anima
 
 - Animated blinking eyes (idle, listening, thinking, speaking, happy, sleeping, and error)
 - A simple `Robot.set_mode()` / `Robot.say()` controller the AI thread can call
-- Push-to-talk voice on the Pi: GPIO button (hold V on a laptop), USB mic, Grok reply, USB speaker
+- Push-to-talk voice on the Pi: hold the GPIO button; on a keyboard, tap V to start and tap again to stop. Uses USB mic, Grok, and USB speaker.
 - Automatic music screen when Spotify reports a track and the robot is idle
 - Demo playlist that works without Spotify credentials
 - Scripted laptop demo (`--demo` or the T key) that walks through the modes
@@ -53,7 +53,7 @@ python3 run_simulator.py
 python3 run_simulator.py --demo
 ```
 
-On Windows you can also double-click **Start Robot Simulator.cmd**. Hold V to talk if a mic and API key are available. Press H for the developer keyboard list.
+On Windows you can also double-click **Start Robot Simulator.cmd**. Tap V once to start listening and tap it again to finish if a mic and API key are available. Press H for the developer keyboard list.
 
 ## Raspberry Pi setup
 

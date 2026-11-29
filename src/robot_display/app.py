@@ -78,7 +78,9 @@ class RobotDisplayApp:
         self.blink_started: float | None = None
         self.playback: PlaybackInfo | None = None
         self.voice = None
-        self._ptt_held = False
+        self._ptt_key: str | None = None
+        self._ptt_key_release_job: str | None = None
+        self._ptt_active = False
         self.root.bind("<KeyPress>", self._key)
         self.root.bind("<KeyRelease>", self._key_release)
         self.canvas.bind("<Button-1>", self._click)
@@ -122,6 +124,9 @@ class RobotDisplayApp:
         if self._frame_id is not None:
             self.root.after_cancel(self._frame_id)
             self._frame_id = None
+        if self._ptt_key_release_job is not None:
+            self.root.after_cancel(self._ptt_key_release_job)
+            self._ptt_key_release_job = None
         if self.voice is not None:
             self.voice.close()
             self.voice = None
@@ -146,10 +151,21 @@ class RobotDisplayApp:
         if self.help_open:
             return
         if key in ("v", "p"):
-            # Hold V (or P) to talk. Ignore keyboard auto-repeat.
-            if not self._ptt_held and self.voice is not None:
-                self._ptt_held = True
-                self.voice.press()
+            # Toggle recording on distinct taps. Tk can emit synthetic
+            # release/press pairs while a key is held for auto-repeat, so
+            # defer clearing the down state until those repeats settle.
+            if self._ptt_key_release_job is not None:
+                self.root.after_cancel(self._ptt_key_release_job)
+                self._ptt_key_release_job = None
+            if self._ptt_key is not None:
+                return
+            self._ptt_key = key
+            if self.voice is not None:
+                self._ptt_active = not self._ptt_active
+                if self._ptt_active:
+                    self.voice.press()
+                else:
+                    self.voice.release()
             return
         if key in "1234567" and len(key) == 1:
             self.set_mode(list(FACE_MODES)[int(key) - 1])
@@ -170,10 +186,12 @@ class RobotDisplayApp:
 
     def _key_release(self, event: tk.Event) -> None:
         key = event.keysym.lower()
-        if key in ("v", "p") and self._ptt_held:
-            self._ptt_held = False
-            if self.voice is not None:
-                self.voice.release()
+        if key in ("v", "p") and key == self._ptt_key:
+            self._ptt_key_release_job = self.root.after(220, self._reset_ptt_key)
+
+    def _reset_ptt_key(self) -> None:
+        self._ptt_key = None
+        self._ptt_key_release_job = None
 
     def _cycle_expression(self, direction: int) -> None:
         names = list(FACE_MODES)
@@ -484,7 +502,7 @@ class RobotDisplayApp:
         self.canvas.create_rectangle(12, 46, 468, 313, fill="#101F2A", outline="#294451")
         self._text(30, 70, "Developer controls", 19, WHITE, "w", "bold")
         rows = (
-            ("Hold V", "Push-to-talk (keyboard fallback)"),
+            ("Tap V", "Start or stop listening"),
             ("E / S", "Face / music screen"),
             ("1-7", "Idle · listen · think · speak · happy · sleep · error"),
             ("Left / Right", "Change expression or skip demo track"),

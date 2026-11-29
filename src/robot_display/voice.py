@@ -1,8 +1,8 @@
 """Push-to-talk voice loop for the desk robot.
 
-Hold the GPIO button, or hold V on the keyboard, to record. On release
-the loop transcribes the clip, asks Grok, speaks the reply, and sets
-the face or music screen.
+Hold the GPIO button to record. On a keyboard, tap V (or P) once to start
+recording and tap it again to finish. The loop then transcribes the clip,
+asks Grok, speaks the reply, and sets the face or music screen.
 
 Audio uses the xAI speech-to-text and text-to-speech APIs with the
 same XAI_API_KEY. Those APIs run in the cloud, which is a better fit
