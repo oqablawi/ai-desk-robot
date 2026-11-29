@@ -37,7 +37,8 @@ from .robot import Robot
 def recorder_command() -> list[str] | None:
     """Return a command that records 16 kHz mono WAV to a file path."""
     if shutil.which("arecord"):
-        return ["arecord", "-q", "-f", "S16_LE", "-r", "16000", "-c", "1"]
+        device = os.getenv("ROBOT_AUDIO_INPUT", "plughw:CARD=Device,DEV=0")
+        return ["arecord", "-q", "-D", device, "-f", "S16_LE", "-r", "16000", "-c", "1"]
     if shutil.which("ffmpeg"):
         return ["ffmpeg", "-y", "-loglevel", "error", "-f", "alsa", "-ac", "1",
                 "-ar", "16000", "-i", "default"]
@@ -49,8 +50,9 @@ def play_audio_file(path: Path) -> bool:
     suffix = path.suffix.lower()
     candidates = []
     if suffix == ".wav":
+        output_device = os.getenv("ROBOT_AUDIO_OUTPUT", "plughw:CARD=UACDemoV10,DEV=0")
         candidates.extend((
-            ["aplay", "-q", str(path)],
+            ["aplay", "-q", "-D", output_device, str(path)],
             ["paplay", str(path)],
         ))
     candidates.extend((
@@ -60,8 +62,14 @@ def play_audio_file(path: Path) -> bool:
     ))
     for command in candidates:
         if shutil.which(command[0]):
-            subprocess.run(command, check=False)
-            return True
+            result = subprocess.run(command, check=False, capture_output=True)
+            if result.returncode == 0:
+                return True
+            detail = (result.stderr or b"").decode("utf-8", errors="replace").strip()[:240]
+            log_voice_error(
+                "audio playback",
+                RuntimeError(f"program={command[0]} return_code={result.returncode}; {detail}"),
+            )
     return False
 
 
@@ -154,7 +162,9 @@ class VoiceLoop:
             os.close(handle)
             path = Path(name)
             try:
-                self._recorder = subprocess.Popen(command + [str(path)])
+                self._recorder = subprocess.Popen(
+                    command + [str(path)], stderr=subprocess.PIPE
+                )
                 log_voice_event("recorder started", f"program={Path(command[0]).name}")
             except OSError as exc:
                 log_voice_error("recorder start", exc)
@@ -308,11 +318,21 @@ class VoiceLoop:
 
     @staticmethod
     def _stop_recorder(recorder: subprocess.Popen) -> None:
-        if recorder.poll() is not None:
-            return
+        if recorder.poll() is None:
+            try:
+                recorder.send_signal(signal.SIGINT)
+                recorder.wait(timeout=3)
+            except Exception:
+                recorder.kill()
+                recorder.wait(timeout=3)
         try:
-            recorder.send_signal(signal.SIGINT)
-            recorder.wait(timeout=3)
-        except Exception:
-            recorder.kill()
-            recorder.wait(timeout=3)
+            _stdout, stderr = recorder.communicate(timeout=1)
+        except Exception as exc:
+            log_voice_error("recorder diagnostics", exc)
+            return
+        if recorder.returncode != 0:
+            detail = (stderr or b"").decode("utf-8", errors="replace").strip()[:240]
+            log_voice_error(
+                "recorder exit",
+                RuntimeError(f"return_code={recorder.returncode}; {detail}"),
+            )
