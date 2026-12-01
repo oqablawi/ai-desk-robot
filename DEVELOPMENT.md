@@ -1,6 +1,6 @@
 # Desk robot laptop simulator
 
-Develop the robot's screen and voice flow while the remaining assembly supplies arrive. The interface uses a **480 × 320** coordinate grid and opens at **2× desktop zoom** (960 × 640) for easier viewing. The November 20 face redesign is the full-screen UI. There are no on-screen mode buttons.
+Develop the robot's screen and voice flow on a laptop, then install the same code on the Raspberry Pi. The interface uses a **480 × 320** coordinate grid. The laptop simulator opens at **2× desktop zoom** by default; the Pi uses the display's configured resolution. The face has no on-screen mode buttons.
 
 ## Launch
 
@@ -26,13 +26,13 @@ Python 3.10 or later with Tkinter is required. The standard python.org Windows i
 - **Face:** seven animated expressions. Happy has open eyes and pink cheeks; other expressions have no blush. Thinking uses rotating dots. The AI (or a developer key) chooses the expression.
 - **Music:** shown when Grok asks for it, when you press S, or automatically when a track is playing and the robot is idle. Demo mode has three fictional tracks with geometric covers. Live Spotify shows the real title and artist. Album art from JPEG images is not drawn yet (Tk cannot open JPEG without a new package).
 
-The T key runs a scripted conversation on the face, then opens Music. Hold V (or the GPIO button on the Pi) for a real or demo voice turn. Press H for the developer key list. Esc exits.
+The T key runs a scripted conversation on the face, then opens Music. For keyboard voice input, tap V once to start recording and tap it again to send. On the Pi, a wired GPIO button uses press-and-hold. Press H for the developer key list. Esc exits.
 
 ## Keyboard controls (developer fallback)
 
 | Key | Action |
 | --- | --- |
-| Hold V or P | Push-to-talk |
+| Tap V or P | Start recording; tap again to send |
 | E / S | Face / music screen |
 | 1–7 | Idle, listening, thinking, speaking, happy, sleeping, error |
 | Left / Right | Previous/next expression on the face; previous/next song on Music |
@@ -76,11 +76,11 @@ sudo reboot
 
 The default `.env.example` launches fullscreen at the screen's native 480 × 320 resolution. The install script adds a desktop autostart entry so the face starts after login. It also installs `python3-gpiozero`, `alsa-utils`, and `espeak-ng`.
 
-To update a Pi that already has the project:
+To update an existing checkout (use the directory you actually cloned into):
 
 ```bash
-cd ~/ai-desk-robot
-git pull
+cd ~/ai-desk-robot-latest
+git pull --ff-only origin main
 bash scripts/install_pi.sh
 sudo reboot
 ```
@@ -90,7 +90,7 @@ sudo reboot
 1. Create an API key at [https://console.x.ai](https://console.x.ai).
 2. Put it in `.env` as `XAI_API_KEY`. Never commit that file.
 3. Plug in the USB microphone and speaker, ideally through a powered hub.
-4. Wire a momentary button between BCM GPIO 17 (physical pin 11) and ground, or hold V on a keyboard.
+4. Wire a momentary button between BCM GPIO 17 (physical pin 11) and ground. For keyboard fallback, tap V once to start recording and again to send.
 5. The same key is used for chat, speech-to-text, and text-to-speech. The default chat model is `grok-4.7`. Change it with `XAI_MODEL` if you want a different Grok model.
 
 If the key is missing, a talk attempt uses a short demo reply. If the microphone is missing, the robot says so and returns to an error or happy face. If cloud TTS fails, it tries `espeak-ng`.
@@ -112,10 +112,10 @@ systemctl --user restart desk-robot
 journalctl --user -u desk-robot -f
 ```
 
-## Work remaining on real hardware
+## Hardware status and remaining work
 
-The desktop simulator is not a hardware fit or performance test. The actual display driver, USB audio devices, power, mounting clearances, and startup behavior still need testing on the assembled Pi.
+The display, USB microphone, speaker, and Grok voice loop have been exercised on the Raspberry Pi. The laptop simulator is not a hardware fit or performance test. The physical GPIO button, stable fullscreen startup, speaker level, enclosure clearances, and power behavior still need validation on the assembled prototype.
 
-Spotify authorization, token refresh, metadata, seek, play/pause and skip are implemented in the adapter. Final validation still requires a Spotify developer app and an active Spotify Connect playback device. Album-art downloading is deferred until we can decode JPEG images without a new package.
+Spotify authorization, token refresh, metadata, seek, play/pause, and skip are implemented in the adapter. Final validation still requires a Spotify developer app and an active Spotify Connect playback device. Album-art downloading is deferred until JPEG decoding is added.
 
-The following need the physical parts: HDMI rotation or overscan, ALSA USB device names, speaker volume, microphone gain, enclosure thermals, and the GPIO button. Keep credentials and tokens out of Git.
+The following need physical validation: HDMI rotation or overscan, ALSA USB device names, speaker volume, microphone gain, enclosure thermals, and the GPIO button. Keep credentials and tokens out of Git.

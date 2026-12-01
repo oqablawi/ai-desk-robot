@@ -19,7 +19,7 @@
 
 Wire a momentary button between **BCM GPIO 17** (physical pin 11) and **GND**. The software uses the Pi's internal pull-up, so no extra resistor is required for the first test. Change the pin with `ROBOT_PTT_PIN` in `.env` if you use a different GPIO.
 
-On a laptop, hold **V** instead of the button.
+On a laptop, tap **V** once to start recording and tap it again to send the clip. The keyboard does not need to be held down. The GPIO button remains press-and-hold.
 
 ## Phase 2: add later
 - Camera module

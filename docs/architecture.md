@@ -3,7 +3,7 @@
 ## High-level flow
 
 ```
-Hold GPIO button or V key
+GPIO button: hold while speaking; keyboard: tap V to start and tap again to stop
           |
           v
       USB microphone
@@ -36,6 +36,11 @@ If a Spotify track starts while the robot is idle, the music screen appears on i
 - `spotify.py` — demo playlist and live Spotify Web API adapter
 - `config.py` — environment variables and the local `.env` file
 - `hardware.py` is not used yet; GPIO lives in `voice.py` for the first version
+
+The keyboard control toggles recording on distinct taps because key-release
+events are not reliable across all desktop and Bluetooth keyboards. The GPIO
+button keeps conventional press-and-hold behavior. Transcripts and replies are
+not currently retained as conversation history between turns.
 
 ## Design principles
 - Keep hardware drivers separate from AI services.

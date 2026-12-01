@@ -9,26 +9,26 @@
 - [ ] Start a project journal
 
 ## Phase 1 — Development setup
-- [ ] Install Raspberry Pi OS
-- [ ] Configure Wi-Fi and SSH
+- [x] Install Raspberry Pi OS
+- [x] Configure Wi-Fi and SSH
 - [x] Create a Python virtual environment script
 - [x] Add tests and safe configuration for secrets
 - [ ] Add formatting and linting
-- [ ] Flash and boot the Pi
+- [x] Flash and boot the Pi
 
 ## Phase 2 — Screen eyes
-- [ ] Connect the display
+- [x] Connect the display
 - [x] Render the face in the laptop simulator
 - [x] Add blinking and expressions
 - [x] Add listening, thinking, talking, sleeping, and error states
-- [ ] Confirm the face on the physical 480 × 320 screen
+- [x] Run the face on the physical display (resolution and fullscreen startup still need validation)
 
 ## Phase 3 — Hardware I/O
 - [x] Add push-to-talk button code (GPIO 17, with a keyboard fallback)
 - [ ] Connect the physical button and confirm it
 - [ ] Add a status LED
-- [ ] Test microphone input on the Pi
-- [ ] Test speaker output on the Pi
+- [x] Test microphone input on the Pi
+- [x] Test speaker output on the Pi
 - [x] Document wiring and pin assignments
 
 ## Phase 4 — Voice pipeline
@@ -37,7 +37,7 @@
 - [x] Generate a Grok response (`/v1/chat/completions`)
 - [x] Convert text to speech (xAI `/v1/tts`, espeak-ng backup)
 - [x] Add timeouts and useful error messages
-- [ ] Validate the loop on the assembled Pi with a live key
+- [x] Validate a voice conversation on the Pi with a live xAI key
 
 ## Phase 5 — Robot behavior
 - [x] Add a mode controller (`Robot.set_mode` / `Robot.say`)
